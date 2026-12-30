@@ -2,6 +2,12 @@
 
 This file provides guidance to coding agents when working with code in this repository.
 
+## AI workflow
+
+- Whenever a session involves knowledge distillation — the user corrects an approach, rejects a pattern, or states a preference that generalizes beyond the current change — distill it into a reusable rule and record it in this `AGENTS.md` under the relevant conventions section automatically, without waiting to be asked.
+- Keep entries general and actionable (the rule plus a short example); do not log one-off task details or reasoning that only applies to the specific change.
+- Merge into an existing rule instead of duplicating it, and delete rules that no longer hold.
+
 ## Commands
 
 ```bash
@@ -89,6 +95,14 @@ Exports map: `.` (main barrel), `./*` (submodules like `@aiszlab/relax/dom`), `.
 - Callbacks passed to hooks should be wrapped in `useEvent` to avoid stale closures without re-triggering effects.
 - Hooks that fire side-effects on mount use `useMounted` (via `useEffect`) or `useMount` (via `useLayoutEffect`).
 - `useIsMounted` returns a getter `() => boolean` and is used to guard against state updates after unmount.
+
+### Code conventions
+
+- **Keep utility APIs thin; push contracts outward.** Do not normalize or convert caller input inside an API (e.g. no camelCase → kebab-case conversion). State the required input form in JSDoc and let callers provide it — `dom/animate` expects keyframes to use kebab-case CSS property names such as `"background-color"`.
+- **Prefer simple types over type-level gymnastics.** When enforcing a format at the type level would need template-literal or `Lowercase<string>`-style constraints, use a basic type (e.g. a plain `string` index signature / `Keyframe[]`) and document the convention in JSDoc instead.
+- **Keep defensive code minimal.** Do not add filters or guards for cases the native API already handles safely (e.g. `style.setProperty` silently ignores non-CSS property names). Fewer branches over speculative safety.
+- **Use the existing type guards from `src/is/`.** For null/undefined checks use `isVoid` (or `isNull` / `isUndefined`) instead of inline `=== null || === undefined`. Check `src/is/` for an existing predicate before writing a new one.
+- **Avoid the `undefined` identifier; use `void 0`** everywhere (e.g. `() => void 0`, `value === void 0`).
 
 ### Testing conventions
 
