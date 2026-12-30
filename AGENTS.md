@@ -4,9 +4,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## AI workflow
 
-- Whenever a session involves knowledge distillation — the user corrects an approach, rejects a pattern, or states a preference that generalizes beyond the current change — distill it into a reusable rule and record it in this `AGENTS.md` under the relevant conventions section automatically, without waiting to be asked.
-- Keep entries general and actionable (the rule plus a short example); do not log one-off task details or reasoning that only applies to the specific change.
-- Merge into an existing rule instead of duplicating it, and delete rules that no longer hold.
+- When the user corrects an approach or states a generalizable preference, record it here automatically as a reusable rule — merge duplicates, drop stale rules, no one-off details.
 
 ## Commands
 
@@ -98,11 +96,11 @@ Exports map: `.` (main barrel), `./*` (submodules like `@aiszlab/relax/dom`), `.
 
 ### Code conventions
 
-- **Keep utility APIs thin; push contracts outward.** Do not normalize or convert caller input inside an API (e.g. no camelCase → kebab-case conversion). State the required input form in JSDoc and let callers provide it — `dom/animate` expects keyframes to use kebab-case CSS property names such as `"background-color"`.
-- **Prefer simple types over type-level gymnastics.** When enforcing a format at the type level would need template-literal or `Lowercase<string>`-style constraints, use a basic type (e.g. a plain `string` index signature / `Keyframe[]`) and document the convention in JSDoc instead.
-- **Keep defensive code minimal.** Do not add filters or guards for cases the native API already handles safely (e.g. `style.setProperty` silently ignores non-CSS property names). Fewer branches over speculative safety.
-- **Use the existing type guards from `src/is/`.** For null/undefined checks use `isVoid` (or `isNull` / `isUndefined`) instead of inline `=== null || === undefined`. Check `src/is/` for an existing predicate before writing a new one.
-- **Avoid the `undefined` identifier; use `void 0`** everywhere (e.g. `() => void 0`, `value === void 0`).
+- Keep APIs thin: don't normalize caller input (e.g. no camelCase → kebab-case conversion); document the required shape in JSDoc instead.
+- Prefer simple types over type-level gymnastics: plain types + JSDoc notes, not template-literal/`Lowercase<string>` constraints.
+- Minimal defensive code: don't guard cases native APIs already ignore safely.
+- Use existing guards from `src/is/` (`isVoid`, `isNull`, `isUndefined`) instead of handwritten checks.
+- Use `void 0`, never the `undefined` identifier.
 
 ### Testing conventions
 
@@ -115,6 +113,12 @@ Exports map: `.` (main barrel), `./*` (submodules like `@aiszlab/relax/dom`), `.
 ### Changesets
 
 Config at `.changeset/config.json`: `commit: false` (no auto-commit), `access: "restricted"` (overridden per-package with `publishConfig.access: "public"`), `baseBranch: "main"`. Packages are versioned independently (nothing in `fixed` or `linked`). Use `pnpm run changesets` to create a changeset, then `pnpm run version` to bump versions.
+
+### Publishing
+
+- Publish with pnpm only: `pnpm publish --tag beta` from `packages/<pkg>`. Never `npm publish` the directory — it ships `"catalog:"` deps verbatim and breaks installs.
+- If `pnpm publish` fails with 404, pack with `pnpm pack` first (resolves `catalog:`), then `npm publish <tarball> --tag beta`.
+- Prerelease versions must pass `--tag beta`; verify published deps are concrete ranges, not `catalog:`.
 
 ### CI/CD
 
