@@ -5,8 +5,8 @@ describe("dom/animate", () => {
     const element = document.createElement("div");
 
     await animate(element, [
-      { opacity: 0, backgroundColor: "red" },
-      { opacity: 1, backgroundColor: "blue" },
+      { opacity: 0, "background-color": "red" },
+      { opacity: 1, "background-color": "blue" },
     ]);
 
     expect(element.style.opacity).toBe("1");
@@ -52,7 +52,7 @@ describe("dom/animate", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps custom properties and skips reserved keyframe keys", async () => {
+  it("keeps custom properties and ignores non-css keyframe keys", async () => {
     const element = document.createElement("div");
 
     await animate(element, [{ "--opacity": 0 }, { "--opacity": 1, easing: "linear" }]);

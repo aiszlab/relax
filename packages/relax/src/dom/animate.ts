@@ -1,39 +1,26 @@
 import { isFunction } from "../is/is-function";
-
-/**
- * @description
- * keyframe keys that are not css properties
- */
-const RESERVED_KEYS = new Set(["offset", "easing", "composite", "computedOffset"]);
-
-/**
- * @description
- * convert camelCase css property to kebab-case
- */
-const toCssProperty = (property: string) => {
-  if (property.startsWith("--")) return property;
-  return property.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
-};
+import { isVoid } from "../is/is-void";
 
 /**
  * @description
  * animate element with Web Animations API, and keep the final keyframe styles
+ * css properties in keyframes should be named in kebab-case, e.g. `background-color`
  */
-export const animate = (
+export const animate = async (
   element: HTMLElement,
   keyframes: Keyframe[],
   { fill = "both", ...options }: KeyframeAnimationOptions = {},
 ): Promise<void> => {
   if (keyframes.length === 0) return Promise.resolve();
 
-  // commit final keyframe styles to inline style before playing
+  // commit target keyframe styles to inline style before playing
   // so the element will not flash back to previous styles after animation ends
-  const finalKeyframe = keyframes.at(-1);
+  const targetKeyframe = keyframes.at(-1);
 
-  if (finalKeyframe) {
-    Object.entries(finalKeyframe).forEach(([property, value]) => {
-      if (RESERVED_KEYS.has(property) || value === null || value === undefined) return;
-      element.style.setProperty(toCssProperty(property), String(value));
+  if (targetKeyframe) {
+    Object.entries(targetKeyframe).forEach(([property, value]) => {
+      if (isVoid(value)) return;
+      element.style.setProperty(property, String(value));
     });
   }
 
@@ -42,9 +29,9 @@ export const animate = (
 
   const animation = element.animate(keyframes, { ...options, fill });
 
-  return animation.finished
-    .then(() => undefined)
-    .catch(() => undefined)
+  return await animation.finished
+    .then(() => void 0)
+    .catch(() => void 0)
     .finally(() => {
       animation.cancel();
     });
