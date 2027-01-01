@@ -1,3 +1,4 @@
+/** @author murukal */
 import { useLayoutEffect } from "react";
 import { isOverflow } from "../is/is-overflow";
 import { setStyle } from "../utils/set-style";
@@ -12,6 +13,8 @@ class ScrollLocker {
   static #scrollLocker: ScrollLocker | null = null;
   // bar size
   #barSize: ScrollBarSize | null = null;
+  // lock references per element, so nested hooks share one lock
+  #references: Map<Element, number> = new Map();
   // locked elements, with previous styles
   #locked: Map<Element, Partial<CSSStyleDeclaration>> = new Map();
 
@@ -25,12 +28,12 @@ class ScrollLocker {
     // how to calculate dom scroll bar size
     // create a backend dom element, set force scrollable
     const _target = document.createElement("div");
-    _target.attributeStyleMap.set("position", "absolute");
-    _target.attributeStyleMap.set("left", "0");
-    _target.attributeStyleMap.set("top", "0");
-    _target.attributeStyleMap.set("width", "100vw");
-    _target.attributeStyleMap.set("height", "100vh");
-    _target.attributeStyleMap.set("overflow", "scroll");
+    _target.style.position = "absolute";
+    _target.style.left = "0";
+    _target.style.top = "0";
+    _target.style.width = "100vw";
+    _target.style.height = "100vh";
+    _target.style.overflow = "scroll";
 
     // calculate, then clear
     document.body.appendChild(_target);
@@ -43,6 +46,9 @@ class ScrollLocker {
   }
 
   lock(element: HTMLElement = document.body) {
+    // keep one reference for every hook call, including nested overlays
+    this.#references.set(element, (this.#references.get(element) ?? 0) + 1);
+
     // if locked, do not lock again
     if (this.#locked.has(element)) return;
 
@@ -59,10 +65,22 @@ class ScrollLocker {
   }
 
   unlock(element: HTMLElement = document.body) {
+    const count = this.#references.get(element) ?? 0;
+
+    // not locked, no need to unlock
+    if (count <= 0) return;
+
+    if (count > 1) {
+      this.#references.set(element, count - 1);
+      return;
+    }
+
+    this.#references.delete(element);
+
     // not locked, no need to unlock
     if (!this.#locked.has(element)) return;
 
-    // reset style, in lock, some styled are setted
+    // reset style, in lock, some styles are set
     setStyle(element, this.#locked.get(element));
     this.#locked.delete(element);
   }
@@ -70,17 +88,14 @@ class ScrollLocker {
 
 /**
  * @description
- * hooks
+ * reference-counted body scroll lock hook, nested overlays share one lock
  */
 export const useScrollLocker = (isLock: boolean = false) => {
   useLayoutEffect(() => {
-    const scrollLocker = new ScrollLocker();
+    if (!isLock) return;
 
-    if (!!isLock) {
-      scrollLocker.lock(document.body);
-    } else {
-      scrollLocker.unlock(document.body);
-    }
+    const scrollLocker = new ScrollLocker();
+    scrollLocker.lock(document.body);
 
     return () => {
       scrollLocker.unlock(document.body);

@@ -64,20 +64,32 @@ describe("isOverflow", () => {
     document.body.removeChild(tallContent);
   });
 
-  it("returns false for body when vertically overflowing but not narrower than window", () => {
-    // scrollHeight > innerHeight is TRUE, but innerWidth > offsetWidth is FALSE
+  it("detects body overflow with overlay scrollbars (offsetWidth >= innerWidth)", () => {
     Object.defineProperty(document.body, "scrollHeight", {
       configurable: true,
       value: 10000,
     });
 
-    // offsetWidth >= innerWidth means body is NOT narrower than window
+    // Mobile/macOS overlay scrollbars do not reduce the body width.
     Object.defineProperty(document.body, "offsetWidth", {
       configurable: true,
       value: window.innerWidth + 100,
     });
 
-    expect(isOverflow(document.body)).toBe(false);
+    expect(isOverflow(document.body)).toBe(true);
+  });
+
+  it("detects body overflow from documentElement when body scrollHeight is not set", () => {
+    Object.defineProperty(document.body, "scrollHeight", {
+      configurable: true,
+      value: 0,
+    });
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      configurable: true,
+      value: 10000,
+    });
+
+    expect(isOverflow(document.body)).toBe(true);
   });
 
   it("falls back to documentElement.clientHeight when innerHeight is falsy", () => {
