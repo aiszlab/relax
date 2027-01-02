@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toArray } from "../utils/to-array";
 import { replaceAt } from "../utils/replace";
 import { isDomUsable } from "../is/is-dom-usable";
+import { isFunction } from "../is/is-function";
+import { useDeepCompareEffect } from "./use-deep-compare-effect";
 
 export const useMediaQuery = (query: string[] | string) => {
   const queries = useMemo(() => toArray(query), [query]);
-  const _query = useMemo(() => JSON.stringify(query), [query]);
 
   const [value, setValue] = useState(() => {
     if (!isDomUsable()) return [];
+    if (!isFunction(globalThis.matchMedia)) return queries.map(() => false);
     return queries.map((query) => !!globalThis.matchMedia(query).matches);
   });
 
@@ -19,8 +21,9 @@ export const useMediaQuery = (query: string[] | string) => {
   // only run when dom is usable
   // when hook is executed, add listener to all media queries
   // then on hook unmount, remove all listeners
-  useEffect(() => {
+  useDeepCompareEffect(() => {
     if (!isDomUsable()) return;
+    if (!isFunction(globalThis.matchMedia)) return;
 
     const mediaQueries = queries.map((_query) => globalThis.matchMedia(_query));
 
@@ -38,7 +41,7 @@ export const useMediaQuery = (query: string[] | string) => {
         cleaner();
       });
     };
-  }, [_query]);
+  }, [queries]);
 
   return value;
 };

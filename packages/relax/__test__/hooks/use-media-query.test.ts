@@ -83,6 +83,16 @@ describe("useMediaQuery", () => {
     expect(result.current[0]).toBe(false);
   });
 
+  it("returns all false when matchMedia is unavailable", () => {
+    globalThis.matchMedia = undefined as unknown as typeof globalThis.matchMedia;
+
+    const { result } = renderHook(() =>
+      useMediaQuery(["(min-width: 768px)", "(max-width: 1024px)"]),
+    );
+
+    expect(result.current).toEqual([false, false]);
+  });
+
   it("returns true when media query matches", () => {
     mockMatchMedia(true);
     const { result } = renderHook(() => useMediaQuery("(min-width: 768px)"));
@@ -187,5 +197,49 @@ describe("useMediaQuery", () => {
 
     // Old listener should have been removed during cleanup
     expect(removeEventListener).toHaveBeenCalled();
+  });
+
+  it("does not resubscribe when query switches between string and one-element array", () => {
+    const addEventListener = vi.fn();
+    const removeEventListener = vi.fn();
+    globalThis.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener,
+      removeEventListener,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    })) as unknown as typeof globalThis.matchMedia;
+
+    const { rerender } = renderHook(
+      ({ query }) => useMediaQuery(query),
+      { initialProps: { query: "(min-width: 768px)" as string | string[] } },
+    );
+    expect(addEventListener).toHaveBeenCalledTimes(1);
+
+    rerender({ query: ["(min-width: 768px)"] });
+    expect(addEventListener).toHaveBeenCalledTimes(1);
+    expect(removeEventListener).not.toHaveBeenCalled();
+  });
+
+  it("does not resubscribe when a new array has the same queries", () => {
+    const addEventListener = vi.fn();
+    const removeEventListener = vi.fn();
+    globalThis.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener,
+      removeEventListener,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    })) as unknown as typeof globalThis.matchMedia;
+
+    const { rerender } = renderHook(
+      ({ query }) => useMediaQuery(query),
+      { initialProps: { query: ["(min-width: 768px)", "(max-width: 1024px)"] } },
+    );
+    expect(addEventListener).toHaveBeenCalledTimes(2);
+
+    rerender({ query: ["(min-width: 768px)", "(max-width: 1024px)"] });
+    expect(addEventListener).toHaveBeenCalledTimes(2);
+    expect(removeEventListener).not.toHaveBeenCalled();
   });
 });
